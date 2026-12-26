@@ -10,12 +10,12 @@ UKLAD = """()=>{const q=[...document.querySelectorAll('.trening>*')].map(e=>e.ge
  return q.every((a,i)=>a.right<=innerWidth&&a.bottom<=f&&(!i||a.top>=q[i-1].bottom-1))&&[...document.querySelectorAll('.trening button,.tnazwa,.tcue,.tfaza')].every(e=>e.scrollWidth<=e.clientWidth+1||getComputedStyle(e).display==='inline')&&document.querySelector('.tscena').clientHeight>150}"""
 with sync_playwright() as p:
     b = p.chromium.launch()
-    c = b.new_context(viewport={'width': 360, 'height': 800}, is_mobile=True, has_touch=True, locale='pl-PL', service_workers='block', reduced_motion='reduce')  # bez animacji = szybciej; ruch sprawdza przegladarka.py
+    c = b.new_context(viewport={'width': 360, 'height': 800}, is_mobile=True, has_touch=True, locale='pl-PL', service_workers='block', reduced_motion='reduce')  # bez animacji = szybciej; ruch sprawdza filmy.py
     s = c.new_page()
     s.on('console', lambda m: m.type in ('error', 'warning') and 'blocked by Playwright' not in m.text and zle.append(m.text)); s.on('pageerror', lambda e: zle.append(str(e)))
     s.clock.install(time=datetime.datetime(2027, 1, 4, 17, 0)); s.clock.pause_at(datetime.datetime(2027, 1, 4, 17, 30));  # zegar rusza tylko na polecenie testu
     U = f'http://127.0.0.1:{srv.server_port}/'
-    s.goto(U); s.locator('.osoba').nth(1).click(); s.locator(f'[data-a=poziom][data-id={P}]').click(); widok = set()
+    s.goto(U); s.locator('[data-a=witaj]').click(); s.locator(f'[data-a=poziom][data-id={P}]').click(); widok = set()
     for n in range(7):
         teraz = datetime.datetime(2027, 1, 4 + n, 18, 0); s.clock.pause_at(teraz); s.goto(U); d = (n + 1) % 7; ile0 = len(zle)
         l = s.evaluate('([d,p])=>DANE.ulozTrening(d,p).map(o=>({...o,n:DANE.CW[o.id].n}))', [d, P]); nazwa = s.locator('h1').inner_text()
@@ -25,6 +25,7 @@ with sync_playwright() as p:
             if w[0] != o['n'] or w[2] != str(o['s']): zle.append(f'{gdzie}: {w}, a powinno być {o["n"]} {o["s"]}')
             if o['typ'] == 'praca' and f"Runda {o['runda']} z {o['rundy']}" not in w[1]: zle.append(f'{gdzie}: {w[1]}')
             if o.get('strona') and o['typ'] == 'praca' and o['strona'] + ' ręka' not in w[1]: zle.append(f'{gdzie}: ręka {w[1]}')
+            if s.evaluate("document.querySelector('.tscena video').getAttribute('src')") != f"filmy/{o['id']}.mp4": zle.append(f'{gdzie}: zły film')
             if not s.evaluate(UKLAD): zle.append(f'{gdzie}: układ {w}')
             if P == 'mocny' and o['typ'] == 'praca' and o['id'] not in widok: widok.add(o['id']); s.screenshot(path=str(Z / f"cw-{o['id']}.png"))
             s.clock.run_for(o['s'] * 1000)

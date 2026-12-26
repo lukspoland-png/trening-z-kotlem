@@ -1,4 +1,4 @@
-# Użycie: python testy/przegladarka.py trener|trenerka|inne (części można uruchomić równocześnie)
+# Użycie: python testy/przegladarka.py maly|duzy|inne (części można uruchomić równocześnie)
 # Pełne przejście w Chromium w rozmiarze telefonu, z przyspieszonym zegarem.
 import pathlib, threading, functools, http.server, datetime, json, sys
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,7 @@ def ok(w, opis):
 PON = datetime.datetime(2026, 12, 28, 18, 0)
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for (sz, wy), osoba in (((360, 800), 'trener'), ((412, 915), 'trenerka')):
+    for (sz, wy), osoba in (((360, 800), 'maly'), ((412, 915), 'duzy')):
         if CZESC not in ('', osoba): continue
         print(f'--- {sz}x{wy}, {osoba}')
         c = b.new_context(viewport={'width': sz, 'height': wy}, device_scale_factor=2, is_mobile=True, has_touch=True, locale='pl-PL', accept_downloads=True)
@@ -33,7 +33,7 @@ with sync_playwright() as p:
         czas = lambda: s.locator('.tczas').inner_text()
         faza = lambda: s.locator('.tfaza').inner_text()
         bez_poziomego('powitanie'); zr('1-powitanie')
-        s.locator(f'.osoba[data-id={osoba}]').click(); s.wait_for_selector('.foto')
+        ok('renerk' not in s.content(), 'nie ma wyboru osoby'); s.locator('[data-a=witaj]').click(); s.wait_for_selector('.waga')
         s.evaluate("Promise.all([...document.querySelectorAll('.foto')].map(e=>{const i=new Image();i.src=getComputedStyle(e).backgroundImage.slice(5,-2);return i.decode()}))")
         bez_poziomego('dzień'); zr('2-dzien'); ok('Barki i brzuch' in s.locator('h1').inner_text(), 'poniedziałek: Barki i brzuch')
         s.evaluate("document.querySelector('#ekran').scrollTop=430"); zr('3-dzien-nizej')
@@ -76,16 +76,17 @@ with sync_playwright() as p:
         s.locator('[data-a=stop]').click(); zr('C-zakoncz'); s.locator('[data-a=koncz][data-o="0"]').click(); ok(s.evaluate("JSON.parse(localStorage['kociol-trening-v1']).historia.length") == 1, 'zakończenie bez zapisu nic nie dodaje')
         # offline
         s.evaluate('navigator.serviceWorker.ready.then(()=>1)'); s.wait_for_function('navigator.serviceWorker.controller!==null'); c.set_offline(True); s.goto(URL); s.wait_for_selector('.foto')
-        w = s.evaluate("Promise.all(['kadr','caly','mini'].flatMap(r=>['trener','trenerka'].map(o=>fetch('zdjecia/'+o+'-'+r+'.webp').then(x=>x.ok)))).then(a=>a.every(Boolean))")
-        ok(w, 'offline: aplikacja i zdjęcia obu osób się ładują'); s.locator('[data-a=start]').click(); czekaj(11000); ok(faza() == 'Rozgrzewka', 'offline: trening rusza')
+        w = s.evaluate("Promise.all(['kadr','caly','mini'].flatMap(r=>fetch('zdjecia/trener-'+r+'.webp').then(x=>x.ok))).then(a=>a.every(Boolean))")
+        w = w and s.evaluate("Promise.all([...document.querySelectorAll('.film img')].map(i=>{i.loading='eager';return i.decode().then(()=>i.naturalWidth>100)})).then(a=>a.length>5&&a.every(Boolean))")
+        ok(w, 'offline: aplikacja i zdjęcia się ładują'); s.locator('[data-a=start]').click(); czekaj(11000); ok(faza() == 'Rozgrzewka', 'offline: trening rusza')
         s.locator('[data-a=stop]').click(); s.locator('[data-a=koncz][data-o="0"]').click(); c.set_offline(False)
         ok(not log, f'konsola bez błędów {log}'); c.close()
     for (sz, wy) in ((360, 560), (740, 360)) if CZESC in ('', 'inne') else ():
-        s = b.new_page(viewport={'width': sz, 'height': wy}); s.add_init_script("localStorage['kociol-trening-v1']=JSON.stringify({ust:{trener:'trenerka'},historia:[]})"); s.goto(URL); s.locator('[data-a=start]').click()
+        s = b.new_page(viewport={'width': sz, 'height': wy}); s.add_init_script("localStorage['kociol-trening-v1']=JSON.stringify({ust:{trener:'trener'},historia:[]})"); s.goto(URL); s.locator('[data-a=start]').click()
         for _ in range(7): s.locator('[data-a=pomin]').click()
         ok(s.evaluate("(()=>{const f=document.querySelector('footer').getBoundingClientRect().top+1;return [...document.querySelectorAll('.trening>*')].every(e=>e.getBoundingClientRect().bottom<=f)})()"), f'mały ekran {sz}x{wy}: wszystko się mieści'); s.screenshot(path=str(Z / f'maly-{sz}.png'))
     if CZESC in ('', 'inne'):
         s = b.new_page(viewport={'width': 412, 'height': 915}); bl = []; s.on('pageerror', lambda e: bl.append(str(e))); s.on('console', lambda m: m.type == 'error' and bl.append(m.text))
-        s.goto((K / 'index.html').as_uri()); s.locator('.osoba').first.click(); s.locator('[data-a=start]').click(); s.wait_for_timeout(1500); ok(not bl and s.locator('.tczas').inner_text() in ('9', '8'), f'otwarcie prosto z dysku {bl}')
+        s.goto((K / 'index.html').as_uri()); s.locator('[data-a=witaj]').click(); s.locator('[data-a=start]').click(); s.wait_for_timeout(1500); ok(not bl and s.locator('.tczas').inner_text() in ('9', '8'), f'otwarcie prosto z dysku {bl}')
     ok(not [x for x in zadane if 'zrodlowe' in x], 'oryginały zdjęć nie są pobierane'); b.close()
 print('BŁĘDY: ' + '; '.join(zle) if zle else 'WSZYSTKO OK'); sys.exit(bool(zle))

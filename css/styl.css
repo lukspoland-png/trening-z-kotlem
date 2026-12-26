@@ -1,4 +1,4 @@
-:root{--tlo:#121416;--karta:#1d2124;--karta2:#2a2f33;--linia:#3a4146;--tekst:#f4f5f3;--cichy:#b2babd;--akcent:#ffc21c;--ciemny:#14171a;--scena:#dfe2de}
+:root{--tlo:#121416;--karta:#1d2124;--karta2:#2a2f33;--linia:#3a4146;--tekst:#f4f5f3;--cichy:#b2babd;--akcent:#ffc21c;--ciemny:#14171a;--film:#1e2021}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;height:100dvh;background:var(--tlo);color:var(--tekst);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -56,18 +56,20 @@ body.pelny #menu{display:none}
 .lista{list-style:none;padding:0;display:grid;gap:8px}
 .poz{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:var(--karta);border-radius:12px;padding:8px;min-height:80px}
 .poz b{display:block;line-height:1.25}
-.rys{background:var(--scena);border-radius:8px;overflow:hidden}
-.rys svg{display:block;width:100%;height:100%}
-.poz .rys{aspect-ratio:1.1}
 .dzien{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;background:var(--karta);border-radius:12px;padding:12px;color:inherit;text-decoration:none;min-height:72px}
 .dzien>strong{font-size:21px;color:var(--cichy)}
 .dzien.dzis{box-shadow:inset 0 0 0 2px var(--akcent)}.dzien.dzis>strong{color:var(--akcent)}
 .uwaga{border-left:4px solid var(--akcent);padding:2px 0 2px 12px;margin-top:16px;font-size:15px;color:var(--cichy)}
 
-/* rysunek */
-.obr{stroke:var(--scena)}.obr2{stroke:var(--scena);stroke-width:2}
-.mata{stroke:#9ba39f;stroke-width:4;stroke-linecap:round}
-.ucho{stroke:#14171a;stroke-width:4.500;fill:none}.kula{fill:var(--akcent);stroke:#14171a;stroke-width:3}.blik{stroke:#14171a;stroke-width:1.500;fill:none;opacity:.55}
+/* film */
+.film{position:relative;background:var(--film);border-radius:8px;overflow:hidden}
+.film img,.film video{display:block;width:100%;height:100%;object-fit:contain}
+.poz .film{aspect-ratio:1}.poz img{object-fit:cover}
+/* boki kadru wypełnia rozmyty plakat */
+.film .rozmyte{position:absolute;inset:-28px;background:center/cover no-repeat;filter:blur(20px) brightness(.8)}.film video{position:relative}
+.film.odbicie .rozmyte,.film.odbicie video{transform:scaleX(-1)}
+.odtworz{display:none;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);min-height:48px;padding:0 22px;border-radius:12px;background:var(--akcent);color:#121416;font-weight:800;font-size:16px;white-space:nowrap}
+.stoi .odtworz{display:block}
 
 /* postępy */
 .liczby{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
@@ -85,12 +87,9 @@ body.pelny #menu{display:none}
 .wpis{display:grid;grid-template-columns:1fr 52px;background:var(--karta);border-radius:12px;padding:10px 4px 10px 14px;align-items:center}
 .wpis button{height:48px;font-size:24px;color:var(--cichy)}
 
-/* wybór prowadzącej osoby */
-.osoby{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.osoba{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:3/5;background:#1b1e20 50% 0/cover no-repeat}
-.osoba span{position:absolute;inset:auto 0 0;padding:44px 8px 14px;font-size:20px;font-weight:800;background:linear-gradient(transparent,rgba(18,20,22,.92) 60%)}
-.osoba[aria-pressed=true]{box-shadow:0 0 0 4px var(--akcent)}
-.opcje .osoba{aspect-ratio:3/4}
+/* powitanie */
+.powitanie{height:min(78dvh,680px);background-position:50% 8%}
+.powitanie p{margin:8px 0 18px;font-size:17px}
 
 /* trening */
 main.tr{padding:0;overflow:hidden}
@@ -107,7 +106,7 @@ body.przerwa{background:#20272b}
 .tfaza{font-weight:750;font-size:17px;line-height:1.2}
 .tnazwa{font-size:clamp(24px,7.4vw,32px);line-height:1.08}
 .tscena{flex:1;min-height:90px;position:relative}
-.tscena .rys{position:absolute;inset:0;border-radius:14px}
+.tscena .film{position:absolute;inset:0;border-radius:14px}
 .tscena .zdj{position:absolute;inset:0;border-radius:14px;background:#1b1e20 50% 12%/cover no-repeat}
 .twsk{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;font-weight:600;line-height:1.25;font-size:16px}
 .mini{width:46px;height:46px;border-radius:50%;display:block;object-fit:cover}
@@ -130,9 +129,9 @@ dialog{border:0;border-radius:18px;background:var(--karta);color:var(--tekst);wi
 dialog::backdrop{background:rgba(0,0,0,.72)}
 dialog h2{margin:0 0 6px;font-size:25px}dialog h3{font-size:17px;margin:16px 0 4px}
 dialog ul,dialog ol{padding-left:22px}dialog li{margin:5px 0}
-dialog .duzy{aspect-ratio:1.45;margin:10px 0}
+dialog .duzy{margin:10px 0}dialog .duzy video{height:auto;min-height:200px;max-height:56dvh}
 .pary{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;text-align:center;color:var(--cichy)}
-.pary .rys{aspect-ratio:1.1;margin-bottom:4px}
+.pary .film{margin-bottom:4px}.pary img{height:auto}
 .dol{position:sticky;bottom:-18px;background:var(--karta);padding:12px 0 6px;margin-bottom:-6px}
 #dymek{position:fixed;left:16px;right:16px;bottom:104px;margin:auto;max-width:440px;background:var(--tekst);color:var(--ciemny);border-radius:12px;padding:12px 16px;font-weight:650;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #dymek.jest{opacity:1}

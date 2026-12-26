@@ -1,7 +1,7 @@
 /* Ekrany, timer i zapis postępów. */
 (function () {
   'use strict';
-  const D = window.DANE, R = window.RYSUNKI, CW = D.CW;
+  const D = window.DANE, F = window.FILMY, CW = D.CW;
   const KLUCZ = 'kociol-trening-v1', KLUCZ_TRWA = 'kociol-trening-trwa';
   const WAGI = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 48];
   const DOPEL = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
@@ -23,7 +23,7 @@
   function oczysc(x) {
     const s = nowyStan(), u = x && typeof x === 'object' && x.ust || {};
     if (!x || typeof x !== 'object' || !Array.isArray(x.historia)) return null;
-    if (u.trener === 'trener' || u.trener === 'trenerka') s.ust.trener = u.trener;
+    if (typeof u.trener === 'string') s.ust.trener = 'trener'; // zapis sprzed zmiany też prowadzi do trenera
     if (Object.hasOwn(D.POZIOMY, u.poziom)) s.ust.poziom = u.poziom;
     if (WAGI.includes(u.kg)) s.ust.kg = u.kg;
     if (u.wagi && typeof u.wagi === 'object') Object.keys(CW).forEach(function (id) { if (WAGI.includes(u.wagi[id])) s.ust.wagi[id] = u.wagi[id]; });
@@ -97,7 +97,7 @@
   /* ---------- drobiazgi ekranu ---------- */
   let dymekT = 0;
   function dymek(t) { const e = $('#dymek'); e.textContent = t; e.classList.add('jest'); clearTimeout(dymekT); dymekT = setTimeout(function () { e.classList.remove('jest'); }, 3200); }
-  function foto(rodzaj) { return 'zdjecia/' + (stan.ust.trener || 'trener') + '-' + rodzaj + '.webp'; }
+  function foto(rodzaj) { return 'zdjecia/trener-' + rodzaj + '.webp'; }
   function tlo(rodzaj) { return ' style="background-image:url(' + foto(rodzaj) + ')"'; }
   function partie(p) { return p.lekki ? 'całe ciało, spokojnie' : p.partie.join(', '); }
   function minuty(d) { return Math.round(D.czas(D.ulozTrening(d, stan.ust.poziom)) / 60); }
@@ -106,7 +106,7 @@
     return p.rundy + ' × ' + (c.strona ? p.strona + ' s na rękę' : p.praca + ' s') + (c.kociol ? ' · ' + wagaDla(id) + ' kg' : '');
   }
   function pozycja(id, opis) {
-    return '<li><button class="poz" data-a="cw" data-id="' + id + '"><span class="rys">' + R.klatka(id) + '</span><span><b>' + CW[id].n + '</b><span class="cichy maly">' + opis + '</span></span></button></li>';
+    return '<li><button class="poz" data-a="cw" data-id="' + id + '"><span class="film">' + F.mini(id) + '</span><span><b>' + CW[id].n + '</b><span class="cichy maly">' + opis + '</span></span></button></li>';
   }
   function wagaHtml(a, kg) {
     return '<div class="waga"><button data-a="' + a + '" data-o="-1" aria-label="Mniej">−</button><b>' + kg + ' kg</b><button data-a="' + a + '" data-o="1" aria-label="Więcej">+</button></div>';
@@ -115,10 +115,6 @@
   function wyborPoziomu() {
     return '<div class="wybor" role="group" aria-label="Poziom">' + Object.keys(D.POZIOMY).map(function (k) {
       return '<button data-a="poziom" data-id="' + k + '" aria-pressed="' + (stan.ust.poziom === k) + '">' + D.POZIOMY[k].n + '</button>'; }).join('') + '</div>';
-  }
-  function osoby(kl) {
-    return '<div class="osoby ' + (kl || '') + '">' + [['trener', 'Trener'], ['trenerka', 'Trenerka']].map(function (x) {
-      return '<button class="osoba" data-a="osoba" data-id="' + x[0] + '" aria-pressed="' + (stan.ust.trener === x[0]) + '" style="background-image:url(zdjecia/' + x[0] + '-caly.webp)"><span>' + x[1] + '</span></button>'; }).join('') + '</div>';
   }
 
   /* ---------- ekrany ---------- */
@@ -174,13 +170,21 @@
       '<h2>Kopia postępów</h2><p class="cichy maly" style="margin-bottom:10px">Postępy są tylko w tym telefonie. Czyszczenie danych przeglądarki je usunie, dlatego co jakiś czas zapisz kopię.</p><div class="stos"><button class="guzik" data-a="eksport">Zapisz kopię do pliku</button><button class="guzik kontur" data-a="import">Wczytaj kopię z pliku</button></div><input type="file" id="plik" accept=".json,application/json" hidden>';
   }
   function przelacznik(k, n) { return '<button class="wiersz" role="switch" aria-checked="' + stan.ust[k] + '" data-a="przel" data-id="' + k + '"><span>' + n + '</span><span class="przel"></span></button>'; }
+  let filmy = null; // ile filmów jest już zapisanych w telefonie
+  function opisFilmow() {
+    return !filmy ? 'Filmy zapisują się w telefonie po pierwszym otwarciu strony.' : filmy.filmy === filmy.wszystkie ? 'Wszystkie filmy są zapisane w telefonie.' : 'Zapisane w telefonie: ' + filmy.filmy + ' z ' + filmy.wszystkie + '.';
+  }
   function ekranOpcji() {
-    return '<h1 class="tytul">Opcje</h1><h2>Kto Cię prowadzi?</h2>' + osoby('opcje') + '<h2>Poziom</h2>' + wyborPoziomu() +
+    return '<h1 class="tytul">Opcje</h1><h2>Poziom</h2>' + wyborPoziomu() +
       '<p class="cichy maly" style="margin-top:8px">Łatwy ma dłuższe przerwy i prostsze wersje ćwiczeń. Mocny ma cztery rundy zamiast trzech.</p><h2>Twój kocioł</h2>' + wagaHtml('kg', stan.ust.kg) +
       '<h2>Sygnały</h2>' + przelacznik('dzwiek', 'Dźwięk') + przelacznik('wibracje', 'Wibracje') + '<button class="guzik kontur" data-a="proba">Sprawdź dźwięk</button>' +
-      '<p class="cichy maly" style="margin-top:12px">Podczas treningu ekran nie gaśnie, jeśli przeglądarka na to pozwala.</p>';
+      '<p class="cichy maly" style="margin-top:12px">Podczas treningu ekran nie gaśnie, jeśli przeglądarka na to pozwala.</p>' +
+      '<h2>Filmy bez internetu</h2><p class="cichy maly" id="filmy-stan">' + opisFilmow() + '</p>' +
+      '<h2>O aplikacji</h2><p class="cichy maly">Trener na filmach jest postacią 3D zrobioną na komputerze. Model butów: punkduck, MakeHuman Community, licencja <a href="https://creativecommons.org/licenses/by/3.0/deed.pl" target="_blank" rel="noopener">CC BY 3.0</a>, zmieniony. Ciało i skóra: zasoby MakeHuman Community (CC0). Filmy zrobione w programie Blender.</p>';
   }
-  function ekranPowitania() { return '<h1 class="tytul">Kto Cię prowadzi?</h1><p class="cichy" style="margin-top:8px">Dotknij zdjęcia. Wybór zmienisz potem w Opcjach.</p>' + osoby(); }
+  function ekranPowitania() {
+    return '<div class="foto powitanie"' + tlo('caly') + '><div><h1>Trening z kotłem</h1><p>Codziennie 15–25 minut. Trener pokazuje każdy ruch, a telefon pilnuje czasu.</p><button class="guzik glowny" data-a="witaj">Zaczynamy</button></div></div>';
+  }
   function ekranKonca() {
     const w = stan.historia.find(function (h) { return h.id === ostatni; });
     if (!w) { location.hash = '#dzis'; return ''; }
@@ -277,7 +281,7 @@
   }
   function ekranTreningu() {
     return '<div class="trening"><div class="tgora"><button data-a="stop" aria-label="Zakończ trening">×</button><div class="tpasek"><i></i></div><span class="tzost"></span></div>' +
-      '<p class="tfaza"></p><h1 class="tnazwa"></h1><div class="tscena"><div class="rys"></div><div class="zdj"' + tlo('caly') + '></div></div>' +
+      '<p class="tfaza"></p><h1 class="tnazwa"></h1><div class="tscena"><div class="film"></div><div class="zdj"' + tlo('caly') + '></div></div>' +
       '<div class="twsk"><img class="mini" src="' + foto('mini') + '" alt=""><span class="tcue"></span><button data-a="cwtr">Opis</button></div>' +
       '<div class="tczas" role="timer"></div><p class="tnast"></p><div class="tprzyc"><button data-a="cofnij">Cofnij</button><button class="pauza" data-a="pauza"></button><button data-a="pomin">Pomiń</button></div></div>';
   }
@@ -298,7 +302,7 @@
     document.body.classList.toggle('praca', praca); document.body.classList.toggle('przerwa', !praca);
     $('.tscena .zdj').hidden = o.typ !== 'start';
     const n = T.lista[T.i + 1], strona = o.strona || (n && n.id === o.id ? n.strona : null);
-    R.ozyw($('.tscena .rys'), o.id, strona); R.zatrzymaj($('.tscena .rys'), T.pauza);
+    F.ozyw($('.tscena .film'), o.id, strona, T.pauza);
     const dalej = T.lista.slice(T.i + 1).find(function (x) { return x.id !== o.id; });
     $('.tnast').textContent = T.pauza ? 'Pauza. Czas stoi.' : dalej ? 'Potem: ' + CW[dalej.id].n : 'To ostatnie ćwiczenie';
     $('.pauza').textContent = T.pauza ? 'Dalej' : 'Pauza'; $('[data-a=cofnij]').disabled = T.i === 0;
@@ -307,14 +311,12 @@
   /* ---------- okna ---------- */
   function otworz(h) { okno.innerHTML = h; if (!okno.open) okno.showModal(); okno.scrollTop = 0; }
   function oknoCwiczenia(id) {
-    const c = CW[id], k = R.RUCH[id].k, ruch = JSON.stringify(k[0][0]) !== JSON.stringify(k[1][0]);
-    const trening = !!(T && $('.trening')), drugi = ['halo', 'wycisknogi', 'marsz', 'marszkociol'].includes(id) ? 2 : 1;
-    otworz('<h2>' + c.n + '</h2><p class="cichy">' + c.p.join(', ') + '</p><div class="rys duzy"></div>' +
-      (ruch && id !== 'deska' ? '<div class="pary"><div><div class="rys">' + R.klatka(id, 0) + '</div>Pozycja 1</div><div><div class="rys">' + R.klatka(id, drugi) + '</div>Pozycja 2</div></div>' : '') +
+    const c = CW[id], trening = !!(T && $('.trening'));
+    otworz('<h2>' + c.n + '</h2><p class="cichy">' + c.p.join(', ') + '</p><div class="film duzy"></div>' + F.para(id) +
       '<h3>Jak to zrobić</h3><ol>' + c.t.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol><h3>Typowe błędy</h3><ul>' + c.b.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><h3>Za trudno?</h3><p>' + c.l + '</p>' +
       (c.kociol ? '<h3>Waga w tym ćwiczeniu</h3>' + wagaHtml('kgcw', trening && T.wagi[id] || wagaDla(id)).replace('class="waga"', 'class="waga" data-id="' + id + '"') : '') +
       '<div class="dol"><button class="guzik glowny" data-a="zamknij">' + (trening ? 'Wróć do treningu' : 'Zamknij') + '</button></div>');
-    R.ozyw($('.duzy', okno), id, null);
+    F.ozyw($('.duzy', okno), id, null, false);
   }
 
   /* ---------- kopia ---------- */
@@ -353,7 +355,7 @@
   window.addEventListener('hashchange', function () { if (okno.open) okno.close(); mies = 0; pokaz(); ekran.scrollTop = 0; mozeOdswiez(); });
 
   const AKCJE = {
-    osoba: function (b) { const pierwszy = !stan.ust.trener; stan.ust.trener = b.dataset.id; zapisz(); if (pierwszy) { pokaz(); ekran.scrollTop = 0; } else odNowa(); },
+    witaj: function () { stan.ust.trener = 'trener'; zapisz(); pokaz(); ekran.scrollTop = 0; },
     poziom: function (b) { stan.ust.poziom = b.dataset.id; zapisz(); odNowa(); },
     kg: function (b) { stan.ust.kg = zmienWage(stan.ust.kg, Number(b.dataset.o)); zapisz(); odNowa(); },
     kgcw: function (b) {
@@ -375,8 +377,7 @@
     mies: function (b) { mies = Math.min(0, mies + Number(b.dataset.o)); odNowa(); },
     eksport: eksport, import: function () { $('#plik').click(); },
     importuj: function () {
-      const sum = oczysc({ ust: kopia.ust, historia: stan.historia.concat(kopia.historia) }), t = stan.ust.trener;
-      if (!sum.ust.trener) sum.ust.trener = t;
+      const sum = oczysc({ ust: kopia.ust, historia: stan.historia.concat(kopia.historia) }); sum.ust.trener = 'trener';
       stan = sum; okno.close(); if (zapisz()) dymek('Kopia wczytana.'); odNowa();
     },
     usun: function (b) { otworz('<h2>Usunąć ten trening?</h2><p class="cichy">Zniknie z historii na stałe.</p><div class="stos" style="margin-top:16px"><button class="guzik" data-a="usuntak" data-id="' + b.dataset.id + '">Usuń</button><button class="guzik kontur" data-a="zamknij">Anuluj</button></div>'); },
@@ -394,11 +395,15 @@
 
   $('#rok').textContent = new Date().getFullYear();
   if (location.hash === '#koniec') history.replaceState(null, '', '#dzis');
+  if (stan.ust.trener && zapisDziala) zapisz(); // utrwala zapis przełożony ze starej wersji
   pokaz();
   if (!zapisDziala) dymek('Przeglądarka blokuje pamięć. Postępy się nie zapiszą.');
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     const sw = navigator.serviceWorker, byla = !!sw.controller; // przy pierwszej instalacji nie ma czego odświeżać
     sw.addEventListener('controllerchange', function () { if (byla) { nowaWersja = true; mozeOdswiez(); } });
+    sw.addEventListener('message', function (e) { if (e.data && e.data.wszystkie) { filmy = e.data; const p = $('#filmy-stan'); if (p) p.textContent = opisFilmow(); } });
+    const dociagnij = function () { sw.ready.then(function (r) { if (r.active) r.active.postMessage('filmy'); }); };
+    dociagnij(); window.addEventListener('online', dociagnij); sw.addEventListener('controllerchange', dociagnij);
     sw.register('sw.js').then(function (r) {
       document.addEventListener('visibilitychange', function () { if (!document.hidden) r.update().catch(function () {}); });
     }).catch(function () {});
